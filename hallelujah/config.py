@@ -73,7 +73,7 @@ class Config:
 
     # SYSTEM
     SYS_HOST = "127.0.0.1"
-    SYS_PORT = 4100
+    SYS_PORT = 6600
     SYS_STATIC = os.path.join(os.path.abspath(os.path.dirname(__file__)), "static")
     SYS_TEMPLATE = os.path.join(os.path.abspath(os.path.dirname(__file__)), "templates")
     SYS_MAGIC_FILE = os.path.join(os.path.abspath(os.path.dirname(__file__)), "magic_code.txt")

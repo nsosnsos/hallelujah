@@ -180,7 +180,7 @@ source ${PYTHON_ENV}
 if [[ ${OPTION} == 'debug' ]]; then
     python3 ${EXEC_FILE}
 elif [[ ${OPTION} == 'run' ]]; then
-    nohup gunicorn -w 1 -b 127.0.0.1:4100 'hallelujah:create_app()' > /dev/null 2>&1 &
+    nohup gunicorn -w 1 -b 127.0.0.1:6600 'hallelujah:create_app()' > /dev/null 2>&1 &
 elif [[ ${OPTION} == 'clean' ]]; then
     code_clean
 elif [[ ${OPTION} == 'test' ]]; then
