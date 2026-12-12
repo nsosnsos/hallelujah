@@ -13,6 +13,17 @@ permissions:
   contents: read
 
 jobs:
+  proxy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r proxy_service/requirements.txt
+      - run: python -m pip check
+      - run: python -m gevent.monkey --module unittest proxy_service.checks
+
   build:
 
     runs-on: ubuntu-latest
@@ -28,6 +39,7 @@ jobs:
         python -m pip install --upgrade pip
         pip install flake8 pytest
         if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+        python -m pip check
     - name: Flake8 - check for syntax errors
       run: |
         # stop the build if there are Python syntax errors or undefined names

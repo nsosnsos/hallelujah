@@ -26,4 +26,9 @@ jobs:
     - name: Analysing the code with pylint
       continue-on-error: false
       run: |
-        pylint $(git ls-files '*.py')
+        pylint $(git ls-files '*.py' ':!proxy_service/*')
+    - name: Analysing proxy service with its own dependencies
+      run: |
+        python -m venv "$RUNNER_TEMP/proxy_service"
+        "$RUNNER_TEMP/proxy_service/bin/python" -m pip install pylint -r proxy_service/requirements.txt
+        "$RUNNER_TEMP/proxy_service/bin/python" -m pylint proxy_service

@@ -125,7 +125,8 @@ def register_requesthandlers(app):
     def request_handler():
         parts = request.url.split("/")
         if len(parts) < 4 or parts[3] != "static":
-            app.logger.info(f"[{get_request_ip(request)}] {request.url}")
+            url = request.base_url if request.endpoint == "main.proxy" else request.url
+            app.logger.info(f"[{get_request_ip(request)}] {url}")
 
 
 def register_shell_context_processor(app):

@@ -1,0 +1,17 @@
+[Unit]
+Description=Hallelujah read-only browser
+After=network.target
+
+[Service]
+User=USER_NAME
+WorkingDirectory=PROJECT_PATH
+EnvironmentFile=/etc/hallelujah/proxy.env
+ExecStart=PROXY_VENV/bin/python -m gevent.monkey --module proxy_service.app
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+MemoryMax=768M
+
+[Install]
+WantedBy=multi-user.target

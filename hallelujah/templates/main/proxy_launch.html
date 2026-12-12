@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en">
+    <head><meta charset="utf-8"><title>Opening read-only browser</title></head>
+    <body>
+        <form method="post" action="{{ origin }}/launch">
+            <input type="hidden" name="ticket" value="{{ ticket }}">
+            <button type="submit">Continue to read-only browser</button>
+        </form>
+        <script>document.forms[0].submit();</script>
+    </body>
+</html>

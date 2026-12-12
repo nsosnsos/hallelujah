@@ -6,6 +6,12 @@ from wtforms import BooleanField, StringField, SubmitField, TextAreaField
 from wtforms.validators import DataRequired
 
 
+class ProxyForm(FlaskForm):
+    """Open a read-only browsing session."""
+
+    url = StringField("Website", validators=[DataRequired()])
+
+
 class ArticleForm(FlaskForm):
     """article form"""
 

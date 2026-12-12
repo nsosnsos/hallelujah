@@ -3,10 +3,8 @@
 
 import os
 import shutil
-import urllib
+from urllib.parse import urlsplit
 
-import requests
-from bs4 import BeautifulSoup
 from flask import (
     Blueprint,
     Response,
@@ -21,6 +19,8 @@ from flask import (
 )
 from flask_login import current_user, login_required
 
+from proxy_service.common import launch_signer, proxy_origin, target_url
+
 from ..models import Article, Media, Resource, User
 from ..utility import (
     IMAGE_SUFFIXES,
@@ -30,7 +30,7 @@ from ..utility import (
     redirect_back,
     redirect_save,
 )
-from .forms import ArticleForm, DirectoryForm, ResourceForm
+from .forms import ArticleForm, DirectoryForm, ProxyForm, ResourceForm
 
 bp_main = Blueprint("main", __name__)
 
@@ -395,49 +395,31 @@ def delete_resource(resource_id):
     return redirect_back()
 
 
-def _url_percent_encoding(url, tag):
-    return urllib.parse.quote_plus(urllib.parse.urljoin(url, tag))
-
-
-@bp_main.route("/proxy", methods=["POST", "GET"])
+@bp_main.route("/proxy", methods=["GET", "POST"])
 @login_required
 def proxy():
-    """proxy"""
+    """Hand off to the isolated replay origin via a short-lived POST."""
+    form = ProxyForm()
+    key = current_app.config["PROXY_SIGNING_KEY"]
+    origin = proxy_origin(current_app.config["PROXY_ORIGIN"])
+    if not origin or len(key) < 32 or urlsplit(origin).hostname == urlsplit(request.host_url).hostname:
+        return render_template("main/proxy.html", error="Browsing service is not configured."), 503
+    if request.method == "GET" and "url" not in request.args:
+        return render_template("main/proxy.html", form=form)
+    if request.method == "POST" and not form.validate_on_submit():
+        return render_template("main/proxy.html", form=form, error="Check the address or reload the form."), 400
+    url = (form.url.data if request.method == "POST" else request.args["url"]).strip()
+    if url and "://" not in url and ":" not in url.split("/", 1)[0]:
+        url = "https://" + url
     try:
-        url = request.args.get("url", None)
-        if request.method == "POST":
-            rsp = requests.post(
-                url, data=request.form, allow_redirects=True, timeout=current_app.config.get("SYS_REQ_TIMEOUT")
-            )
-        elif request.method == "GET":
-            if not url:
-                return render_template("main/proxy.html")
-            rsp = requests.get(url, allow_redirects=True, timeout=current_app.config.get("SYS_REQ_TIMEOUT"))
-        else:
-            url = None
-            rsp = Response()
-        rsp.raise_for_status()
-        rsp.headers["Access-Control-Allow-Origin"] = "*"
-        rsp.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
-        rsp.headers["Access-Control-Allow-Headers"] = "Content-Type"
-        content_type = rsp.headers.get("Content-Type", "text/html")
-        headers = dict(rsp.headers)
-        headers.pop("X-Frame-Options", None)
-        headers.pop("Content-Security-Policy", None)
-
-        if "text/html" in content_type or "text/javascript" in content_type:
-            soup = BeautifulSoup(rsp.content, "html.parser")
-            for tag in soup.find_all(["a", "link", "form"], href=True):
-                tag["href"] = f"/proxy?url={_url_percent_encoding(url, tag['href'])}"
-            for form in soup.find_all(["form"], action=True):
-                form["action"] = f"/proxy?url={_url_percent_encoding(url, form['action'])}"
-            for tag in soup.find_all(["img", "script", "link"], src=True):
-                tag["src"] = f"/proxy?url={_url_percent_encoding(url, tag['src'])}"
-            return Response(str(soup), headers=headers, content_type=content_type)
-        return Response(rsp.content, headers=headers, content_type=content_type)
-    except (requests.RequestException, ValueError, TypeError) as e:
-        current_app.logger.info(f"failed to proxy {url}, {e!s}.")
-        return render_template("main/proxy.html")
+        target = target_url(url)
+    except ValueError:
+        return render_template("main/proxy.html", form=form, error="Enter a public HTTP or HTTPS address."), 400
+    ticket = launch_signer(key).dumps(target)
+    response = make_response(render_template("main/proxy_launch.html", origin=origin, ticket=ticket))
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
 
 
 @bp_main.route("/about")

@@ -1,0 +1,2 @@
+pywb==2.11.1
+itsdangerous==2.2.0

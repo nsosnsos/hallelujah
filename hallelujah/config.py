@@ -89,6 +89,8 @@ class Config:
     SYS_THEME_DAY = "United"
     SYS_THEME_NIGHT = "Darkly"
     SYS_REQ_TIMEOUT = _REQ_TIMEOUT
+    PROXY_ORIGIN = os.getenv("PROXY_ORIGIN", "")
+    PROXY_SIGNING_KEY = os.getenv("PROXY_SIGNING_KEY", "")
 
     # BLUEMAP
     AUTH_URL_PREFIX = "/auth"

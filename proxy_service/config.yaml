@@ -1,0 +1,8 @@
+collections:
+  live:
+    index_group:
+      live: $live
+    timeout: 10
+live_url_filter: proxy_service.policy:allow_live
+framed_replay: false
+enable_memento: false
